@@ -56,7 +56,13 @@ export class CommitOrderCalculator {
    * Adds a new dependency (edge) to the graph using their hashes.
    */
   addDependency(from: Hash, to: Hash, weight: number): void {
-    this.#nodes.get(from)!.dependencies.set(to, { from, to, weight });
+    const dependencies = this.#nodes.get(from)!.dependencies;
+    const edge = dependencies.get(to);
+
+    // several relations can link the same two entities, a nullable one must not weaken the edge of a required one
+    if (!edge || edge.weight < weight) {
+      dependencies.set(to, { from, to, weight });
+    }
   }
 
   discoverProperty(prop: EntityProperty, entityName: Hash): void {
