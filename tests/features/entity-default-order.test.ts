@@ -214,6 +214,24 @@ describe('entity-level default orderBy', () => {
       expect(orderByPart).toMatch(/text.*asc.*created_at.*desc.*id.*desc/s);
     });
 
+    test('runtime orderBy keeps all items that repeat the same key', async () => {
+      const mock = mockLogger(orm);
+      // Post entity has orderBy: { createdAt: DESC }
+      await orm.em.find(
+        Post,
+        {},
+        {
+          orderBy: [
+            { author: { name: QueryOrder.DESC } },
+            { title: QueryOrder.ASC },
+            { author: { id: QueryOrder.ASC } },
+          ],
+        },
+      );
+      const orderByPart = mock.mock.calls[0][0].split('order by')[1];
+      expect(orderByPart).toMatch(/`a1`.`name` desc, `p0`.`title` asc, `p0`.`author_id` asc, `p0`.`created_at` desc/);
+    });
+
     test('works with findAll', async () => {
       const tags = await orm.em.findAll(Tag);
       expect(tags.map(t => t.title)).toEqual(['Apple', 'Banana', 'Zebra']);
@@ -338,6 +356,18 @@ describe('entity-level default orderBy', () => {
       const post = await orm.em.findOneOrFail(Post, { title: 'Post 1' });
       await post.comments.init({ orderBy: { text: QueryOrder.ASC } });
       expect(post.comments.getItems().map(c => c.text)).toEqual(['First comment', 'Second comment', 'Third comment']);
+    });
+
+    test('Collection.init() keeps explicit orderBy items that repeat the same key', async () => {
+      const author = await orm.em.findOneOrFail(Author, { name: 'Charlie' });
+      const mock = mockLogger(orm);
+      await author.posts.init({
+        orderBy: [{ author: { name: QueryOrder.ASC } }, { title: QueryOrder.DESC }, { author: { id: QueryOrder.ASC } }],
+      });
+      expect(author.posts.getItems().map(p => p.title)).toEqual(['Post 3', 'Post 2', 'Post 1']);
+      expect(mock.mock.calls[0][0].split('order by')[1]).toMatch(
+        /`a1`.`name` asc, `p0`.`title` desc, `p0`.`author_id` asc, `p0`.`created_at` desc/,
+      );
     });
   });
 

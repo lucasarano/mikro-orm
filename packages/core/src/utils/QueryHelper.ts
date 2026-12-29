@@ -874,7 +874,8 @@ export class QueryHelper {
   }
 
   /**
-   * Merges multiple orderBy sources with key-level deduplication (first-seen key wins).
+   * Merges multiple orderBy sources with key-level deduplication (keys of an earlier source win).
+   * A source can repeat a key, e.g. `[{ author: { name: 'asc' } }, { author: { id: 'asc' } }]`, so all its items are kept.
    * RawQueryFragment symbol keys are never deduped (each is unique).
    */
   static mergeOrderBy<T>(...sources: (QueryOrderMap<T> | QueryOrderMap<T>[] | undefined)[]): QueryOrderMap<T>[] {
@@ -886,16 +887,20 @@ export class QueryHelper {
         continue;
       }
 
+      const sourceKeys: string[] = [];
+
       for (const item of Utils.asArray(source)) {
         for (const key of Utils.getObjectQueryKeys(item)) {
           if (typeof key === 'symbol') {
             result.push({ [key]: item[key as EntityKey] } as QueryOrderMap<T>);
           } else if (!seenKeys.has(key)) {
-            seenKeys.add(key);
+            sourceKeys.push(key);
             result.push({ [key]: item[key] } as QueryOrderMap<T>);
           }
         }
       }
+
+      sourceKeys.forEach(key => seenKeys.add(key));
     }
 
     return result;
