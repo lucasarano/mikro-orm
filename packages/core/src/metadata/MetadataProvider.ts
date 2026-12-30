@@ -61,6 +61,9 @@ export class MetadataProvider {
     // `_id` is a process-local runtime counter; a cached value comes from a different discovery
     // run and can collide with ids assigned in the current process, collapsing distinct entities.
     Reflect.deleteProperty(cache, '_id');
+    // hooks always come from the entity definition, and those registered as functions (ES decorators)
+    // turn into `null` in the JSON cache, so the cached copy must not replace them
+    Reflect.deleteProperty(cache, 'hooks');
 
     Object.values(cache.properties).forEach(prop => {
       const metaProp = meta.properties[prop.name];
