@@ -1,4 +1,5 @@
 import { MikroORM } from '@mikro-orm/sqlite';
+import { MikroORM as SqlMikroORM, NodeSqliteDialect, SqliteDriver } from '@mikro-orm/sql';
 import { Entity, PrimaryKey, Property, ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 
 @Entity()
@@ -37,6 +38,29 @@ test('plain comments are emitted', async () => {
   );
   await expect(qb.getResultList()).resolves.toHaveLength(1);
   await expect(em.find(User, {}, { comments: ['a', 'b'], hintComments: 'c' })).resolves.toHaveLength(1);
+});
+
+test('commented queries return their rows with node:sqlite', async () => {
+  const orm2 = await SqlMikroORM.init({
+    driver: SqliteDriver,
+    driverOptions: new NodeSqliteDialect(':memory:'),
+    entities: [User],
+    dbName: ':memory:',
+    metadataProvider: ReflectMetadataProvider,
+  });
+  await orm2.schema.create();
+  await orm2.em.insert(User, { name: 'u1' });
+
+  const em = orm2.em.fork();
+  await expect(em.find(User, {}, { comments: ['a', 'b'] })).resolves.toHaveLength(1);
+  await expect(em.count(User, {}, { comments: 'a' })).resolves.toBe(1);
+  await expect(em.createQueryBuilder(User).select('*').comment('a').getResultList()).resolves.toHaveLength(1);
+  await expect(em.execute('-- a\nselect * from user')).resolves.toHaveLength(1);
+  await expect(em.execute('/* a */ /* b */ select * from user')).resolves.toHaveLength(1);
+  // a long separator line must not make the check slow for statements that are not reads
+  await em.execute(`-- ${'-'.repeat(60)}\nupdate user set name = 'u2'`);
+  await expect(em.count(User, { name: 'u2' })).resolves.toBe(1);
+  await orm2.close(true);
 });
 
 test('comments cannot terminate the comment block', async () => {

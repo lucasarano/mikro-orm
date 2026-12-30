@@ -28,7 +28,10 @@ export class NodeSqliteDialect extends SqliteDialect {
           prepare(sql: string) {
             const stmt = db.prepare(sql);
             return {
-              reader: /^\s*(select|pragma|explain|with)/i.test(sql) || /\breturning\b/i.test(sql),
+              // skip leading comments, e.g. the ones added via the `comments` option
+              reader:
+                /^(?:\s|--[^\n]*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*(select|pragma|explain|with)/i.test(sql) ||
+                /\breturning\b/i.test(sql),
               all: (params: unknown[]) => stmt.all(...params),
               run: (params: unknown[]) => stmt.run(...params),
               /* v8 ignore next */
