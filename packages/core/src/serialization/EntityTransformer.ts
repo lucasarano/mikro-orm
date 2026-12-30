@@ -144,6 +144,10 @@ export class EntityTransformer {
       }
 
       for (const prop of meta.getterProps) {
+        if (ignoreFields.includes(prop.name as Ignored)) {
+          continue;
+        }
+
         // decorated get methods
         if (prop.getterName != null) {
           const visible = !prop.hidden && entity[prop.getterName] instanceof Function;
