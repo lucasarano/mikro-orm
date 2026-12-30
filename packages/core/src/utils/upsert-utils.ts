@@ -259,7 +259,7 @@ export function getWhereCondition<T extends object>(
   const unique = (onConflictFields as string[]) ?? [...uniqueProps];
   const propIndex =
     !isRaw(unique) &&
-    unique.findIndex(p => (data as Dictionary)[p] ?? (data as Dictionary)[p.substring(0, p.indexOf('.'))] != null);
+    unique.findIndex(p => ((data as Dictionary)[p] ?? (data as Dictionary)[p.substring(0, p.indexOf('.'))]) != null);
 
   if (onConflictFields || where == null) {
     if (propIndex !== false && propIndex >= 0) {
