@@ -204,10 +204,11 @@ export abstract class AbstractMigrator<D extends IDatabaseDriver> implements IMi
     };
     const [templateCode, fileName] = await this.generator.generate(diff);
     const placeholderRe = new RegExp(`^.*${placeholder}.*$`, 'm');
-    let code = templateCode.replace(placeholderRe, upBodies.join('\n'));
+    // a replacer function keeps `$` sequences like `$$` or `$'` in the bodies as they are
+    let code = templateCode.replace(placeholderRe, () => upBodies.join('\n'));
 
     if (downBodies.length > 0) {
-      code = code.replace(placeholderRe, downBodies.join('\n'));
+      code = code.replace(placeholderRe, () => downBodies.join('\n'));
     }
 
     await fs.writeFile(fs.normalizePath(this.absolutePath, fileName), code, { flush: true });
